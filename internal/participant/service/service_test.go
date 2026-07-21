@@ -111,8 +111,8 @@ func testRace(capacity int) *racedomain.Race {
 func validInput(raceDocumentID string) service.RegisterInput {
 	return service.RegisterInput{
 		RaceDocumentID: raceDocumentID, FirstNames: "Amir", LastNames: "Rojas", Email: "amir@example.com",
-		Phone: "+59171234567", BirthDate: time.Date(2000, 6, 9, 0, 0, 0, 0, time.UTC),
-		Gender: "M", ReferralSource: "Instagram",
+		Phone: "+59171234567", DocumentID: "1234567", BirthDate: time.Date(2000, 6, 9, 0, 0, 0, 0, time.UTC),
+		Gender: "M", ReferralSource: "Instagram", Modalidad: "10K · Con polera",
 	}
 }
 
@@ -141,6 +141,12 @@ func TestRegister(t *testing.T) {
 		if notifier.sent != 1 {
 			t.Errorf("notifications = %d, want 1", notifier.sent)
 		}
+		if res.Participant.DocumentID != "1234567" {
+			t.Errorf("DocumentID = %q, want %q", res.Participant.DocumentID, "1234567")
+		}
+		if res.Registration.Modalidad != "10K · Con polera" {
+			t.Errorf("Modalidad = %q, want %q", res.Registration.Modalidad, "10K · Con polera")
+		}
 	})
 
 	t.Run("same person, two races: one participant, sequential dorsals", func(t *testing.T) {
@@ -163,14 +169,33 @@ func TestRegister(t *testing.T) {
 		}
 	})
 
-	t.Run("duplicate registration in same race is rejected", func(t *testing.T) {
+	// Resolves the spec requirement design flagged as UNVERIFIED: per-race
+	// duplicate-by-email rejection. Confirmed in code (participants.email
+	// UNIQUE + registrations UNIQUE(race_id, participant_id) →
+	// ErrAlreadyRegistered → HTTP 409, see registration_repository.go and
+	// handler_test.go's "duplicate" case); this pins the service-level
+	// wiring with a table test that submits the SAME email twice for the
+	// SAME race under otherwise DIFFERENT identity fields, so the rejection
+	// is provably keyed by email — not by coincidental full-input equality.
+	t.Run("second registration with the same email for the same race is rejected (dedup key is email)", func(t *testing.T) {
 		race := testRace(100)
-		svc, _, _ := newService(race, &fakeNotifier{})
+		svc, participants, _ := newService(race, &fakeNotifier{})
 
-		_, _ = svc.Register(context.Background(), validInput(race.StrapiID))
-		_, err := svc.Register(context.Background(), validInput(race.StrapiID))
+		first := validInput(race.StrapiID)
+		_, err := svc.Register(context.Background(), first)
+		if err != nil {
+			t.Fatalf("first Register() unexpected error: %v", err)
+		}
+
+		second := validInput(race.StrapiID)
+		second.FirstNames, second.LastNames = "Otra", "Persona"
+		second.DocumentID = "7654321"
+		_, err = svc.Register(context.Background(), second)
 		if !errors.Is(err, domain.ErrAlreadyRegistered) {
 			t.Errorf("error = %v, want ErrAlreadyRegistered", err)
+		}
+		if len(participants.byEmail) != 1 {
+			t.Errorf("participants stored = %d, want 1 (same email must stay one person)", len(participants.byEmail))
 		}
 	})
 

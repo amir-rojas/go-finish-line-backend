@@ -56,9 +56,11 @@ func (h *Handler) register(c *gin.Context) {
 		LastNames:      req.LastNames,
 		Email:          req.Email,
 		Phone:          req.Phone,
+		DocumentID:     req.DocumentID,
 		BirthDate:      birthDate,
 		Gender:         req.Gender,
 		ReferralSource: req.ReferralSource,
+		Modalidad:      req.Modalidad,
 	})
 	if err != nil {
 		httpx.RespondError(c, err)

@@ -47,9 +47,11 @@ type RegisterInput struct {
 	LastNames      string
 	Email          string
 	Phone          string
+	DocumentID     string
 	BirthDate      time.Time
 	Gender         string
 	ReferralSource string
+	Modalidad      string
 }
 
 // Result is a completed registration: the person, their participation, and
@@ -75,6 +77,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*Result, erro
 		LastNames:  in.LastNames,
 		Email:      in.Email,
 		Phone:      in.Phone,
+		DocumentID: in.DocumentID,
 		BirthDate:  in.BirthDate,
 		Gender:     in.Gender,
 	})
@@ -87,7 +90,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*Result, erro
 		return nil, fmt.Errorf("upserting participant: %w", err)
 	}
 
-	reg, err := domain.NewRegistration(person.ID, race.ID, in.ReferralSource)
+	reg, err := domain.NewRegistration(person.ID, race.ID, in.ReferralSource, in.Modalidad)
 	if err != nil {
 		return nil, err
 	}
