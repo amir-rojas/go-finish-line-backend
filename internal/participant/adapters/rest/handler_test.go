@@ -18,11 +18,13 @@ import (
 )
 
 type fakeService struct {
-	registerErr error
-	details     []domain.RegistrationDetail
+	registerErr    error
+	registerCalled bool
+	details        []domain.RegistrationDetail
 }
 
 func (s *fakeService) Register(_ context.Context, in service.RegisterInput) (*service.Result, error) {
+	s.registerCalled = true
 	if s.registerErr != nil {
 		return nil, s.registerErr
 	}
@@ -38,12 +40,17 @@ func (s *fakeService) ByRace(_ context.Context, _ uuid.UUID) ([]domain.Registrat
 	return s.details, nil
 }
 
+// testSecret is the shared BFF↔Go service secret used by these tests — same
+// naming convention as the race module's testSecret (its equivalent for the
+// Sanity webhook secret).
+const testSecret = "test-service-secret"
+
 func noopMW(c *gin.Context) { c.Next() }
 
 func setupRouter(svc *fakeService) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	rest.NewHandler(svc, noopMW).RegisterRoutes(r)
+	rest.NewHandler(svc, testSecret, noopMW).RegisterRoutes(r)
 	return r
 }
 
@@ -78,6 +85,7 @@ func TestRegister(t *testing.T) {
 
 			req := httptest.NewRequest(http.MethodPost, "/registrations", strings.NewReader(tt.body))
 			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("X-Service-Secret", testSecret)
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
 
@@ -86,6 +94,66 @@ func TestRegister(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestRegisterAuth proves the shared BFF↔Go service secret is enforced
+// fail-closed on POST /registrations, mirroring the race module's
+// TestWebhookAuth for its Sanity webhook secret.
+func TestRegisterAuth(t *testing.T) {
+	documentID := "clx3k9a0b0001abcd"
+
+	t.Run("missing service secret is rejected", func(t *testing.T) {
+		svc := &fakeService{}
+		router := setupRouter(svc)
+
+		req := httptest.NewRequest(http.MethodPost, "/registrations", strings.NewReader(validBody(documentID)))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d, want 401", rec.Code)
+		}
+		if svc.registerCalled {
+			t.Error("service was called despite a missing secret")
+		}
+	})
+
+	t.Run("wrong service secret is rejected", func(t *testing.T) {
+		svc := &fakeService{}
+		router := setupRouter(svc)
+
+		req := httptest.NewRequest(http.MethodPost, "/registrations", strings.NewReader(validBody(documentID)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Service-Secret", "wrong-secret")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d, want 401", rec.Code)
+		}
+		if svc.registerCalled {
+			t.Error("service was called despite a wrong secret")
+		}
+	})
+
+	t.Run("correct service secret proceeds normally", func(t *testing.T) {
+		svc := &fakeService{}
+		router := setupRouter(svc)
+
+		req := httptest.NewRequest(http.MethodPost, "/registrations", strings.NewReader(validBody(documentID)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Service-Secret", testSecret)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("status = %d, want 201 (body: %s)", rec.Code, rec.Body)
+		}
+		if !svc.registerCalled {
+			t.Error("service was not called despite a valid secret")
+		}
+	})
 }
 
 func TestListByRace(t *testing.T) {

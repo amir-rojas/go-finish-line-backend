@@ -18,6 +18,12 @@ type Config struct {
 	Auth    AuthConfig
 	Sanity  SanityConfig
 	Email   EmailConfig
+	// ServiceSecret authenticates the frontend BFF (astro-finish-line-frontend)
+	// when it calls internal-only endpoints on this API — currently just
+	// POST /api/v1/registrations. It is a separate secret from
+	// Sanity.WebhookSecret (a different caller, a different route) but is
+	// checked with the same constant-time-compare pattern.
+	ServiceSecret string
 }
 
 // SanityConfig holds the shared secret for the inbound Sanity webhook
@@ -90,6 +96,7 @@ func Load() (*Config, error) {
 			ResendAPIKey: getEnv("RESEND_API_KEY", ""),
 			From:         getEnv("EMAIL_FROM", "no-reply@finishline.dev"),
 		},
+		ServiceSecret: getEnv("SERVICE_SECRET", "dev-insecure-service-secret"),
 	}, nil
 }
 

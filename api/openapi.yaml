@@ -14,7 +14,10 @@ tags:
   - name: users
     description: Admin user management
   - name: registrations
-    description: Public race registration and the admin report
+    description: >-
+      Race registration (called by our own frontend BFF, not directly by
+      browsers — see the endpoint's X-Service-Secret requirement) and the
+      admin report
   - name: races
     description: The registrable race list (we own it; synced from Sanity)
   - name: webhooks
@@ -23,14 +26,24 @@ paths:
   /api/v1/registrations:
     post:
       operationId: register
-      summary: Register for a race (public)
+      summary: Register for a race (machine-to-machine, called by the frontend BFF)
       description: >-
-        Public endpoint for the registration form. Upserts the person by email
-        (one participant per email) and creates their registration for the
-        race. Free races are confirmed immediately, assigning a sequential
-        dorsal and sending a confirmation email.
+        Not a public browser endpoint — the only caller is our own Astro BFF,
+        authenticated by a shared secret in the `X-Service-Secret` header
+        (constant-time compared, same pattern as the Sanity webhook's
+        `X-Webhook-Secret`). Upserts the person by email (one participant per
+        email) and creates their registration for the race. Free races are
+        confirmed immediately, assigning a sequential dorsal and sending a
+        confirmation email.
       tags:
         - registrations
+      parameters:
+        - name: X-Service-Secret
+          in: header
+          required: true
+          description: Shared BFF↔Go secret (`SERVICE_SECRET` on this API, `BACKEND_SERVICE_SECRET` on the BFF)
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -52,6 +65,14 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: birth date cannot be in the future
+        "401":
+          description: Missing or wrong X-Service-Secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid service secret
         "404":
           description: The referenced race does not exist
           content:
