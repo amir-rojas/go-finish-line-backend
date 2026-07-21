@@ -25,7 +25,7 @@ func NewRepository(db *gorm.DB) *Repository {
 
 // Upsert inserts by strapi_id or refreshes the snapshot fields on conflict.
 // The original id and created_at are preserved on update, so participant
-// references never break when Strapi re-sends a race.
+// references never break when Sanity re-sends a race.
 func (r *Repository) Upsert(ctx context.Context, race *domain.Race) (*domain.Race, error) {
 	m := toModel(race)
 

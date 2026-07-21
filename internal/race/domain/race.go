@@ -7,9 +7,13 @@ import (
 	"github.com/google/uuid"
 )
 
-// Race is a local reference to a race managed in Strapi. Strapi is the
-// source of truth; we keep the minimal snapshot needed for registrations:
-// identity, display data, and capacity (cupo validation + dorsal range).
+// Race is a local reference to a race managed in Sanity (the CMS of
+// record). We keep the minimal snapshot needed for registrations: identity,
+// display data, and capacity (cupo validation + dorsal range), synced via
+// the inbound /webhooks/sanity adapter. StrapiID is a legacy name from
+// before the Strapi→Sanity CMS migration; it now holds the Sanity slug —
+// kept as-is for v1 (design decision D4), a rename to ExternalID is
+// recommended future cleanup.
 type Race struct {
 	ID        uuid.UUID
 	StrapiID  string
