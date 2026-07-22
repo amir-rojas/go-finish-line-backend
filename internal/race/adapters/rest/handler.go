@@ -13,9 +13,7 @@ import (
 )
 
 // RaceService is the consumer-side contract this adapter needs from the race
-// application service. The externalID parameter is the Sanity slug; the
-// service methods keep their legacy strapiID parameter names (see design
-// decision D4 — renaming is recommended cleanup, not required for v1).
+// application service. The externalID parameter is the Sanity slug.
 type RaceService interface {
 	Sync(ctx context.Context, externalID, name string, date time.Time, capacity int) (*domain.Race, error)
 	Remove(ctx context.Context, externalID string) error

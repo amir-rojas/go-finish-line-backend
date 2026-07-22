@@ -17,26 +17,26 @@ import (
 )
 
 type fakeService struct {
-	syncErr         error
-	syncedStrapiID  string
-	syncedName      string
-	syncedCapacity  int
-	removedStrapiID string
-	races           []domain.Race
+	syncErr           error
+	syncedDocumentID  string
+	syncedName        string
+	syncedCapacity    int
+	removedDocumentID string
+	races             []domain.Race
 }
 
 func (s *fakeService) Sync(_ context.Context, externalID, name string, _ time.Time, capacity int) (*domain.Race, error) {
 	if s.syncErr != nil {
 		return nil, s.syncErr
 	}
-	s.syncedStrapiID = externalID
+	s.syncedDocumentID = externalID
 	s.syncedName = name
 	s.syncedCapacity = capacity
-	return &domain.Race{ID: uuid.New(), StrapiID: externalID, Name: name, Capacity: capacity}, nil
+	return &domain.Race{ID: uuid.New(), DocumentID: externalID, Name: name, Capacity: capacity}, nil
 }
 
 func (s *fakeService) Remove(_ context.Context, externalID string) error {
-	s.removedStrapiID = externalID
+	s.removedDocumentID = externalID
 	return nil
 }
 
@@ -75,7 +75,7 @@ func TestWebhookAuth(t *testing.T) {
 		if rec.Code != http.StatusUnauthorized {
 			t.Fatalf("status = %d, want 401", rec.Code)
 		}
-		if svc.syncedStrapiID != "" {
+		if svc.syncedDocumentID != "" {
 			t.Error("service was called despite invalid secret")
 		}
 	})
@@ -97,8 +97,8 @@ func TestWebhookEvents(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body)
 		}
-		if svc.syncedStrapiID != "renacer" || svc.syncedCapacity != 500 {
-			t.Errorf("Sync called with (%q, %d), want (renacer, 500)", svc.syncedStrapiID, svc.syncedCapacity)
+		if svc.syncedDocumentID != "renacer" || svc.syncedCapacity != 500 {
+			t.Errorf("Sync called with (%q, %d), want (renacer, 500)", svc.syncedDocumentID, svc.syncedCapacity)
 		}
 	})
 
@@ -123,8 +123,8 @@ func TestWebhookEvents(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", rec.Code)
 		}
-		if svc.removedStrapiID != "renacer" {
-			t.Errorf("removed strapi id = %q, want renacer", svc.removedStrapiID)
+		if svc.removedDocumentID != "renacer" {
+			t.Errorf("removed document id = %q, want renacer", svc.removedDocumentID)
 		}
 	})
 
@@ -136,7 +136,7 @@ func TestWebhookEvents(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", rec.Code)
 		}
-		if svc.syncedStrapiID != "" || svc.removedStrapiID != "" {
+		if svc.syncedDocumentID != "" || svc.removedDocumentID != "" {
 			t.Error("service should not be called for ignored operations")
 		}
 	})
@@ -179,7 +179,7 @@ func TestListRaces(t *testing.T) {
 	t.Run("returns both ids per race", func(t *testing.T) {
 		id := uuid.New()
 		svc := &fakeService{races: []domain.Race{
-			{ID: id, StrapiID: "renacer", Name: "Carrera 10K", Date: time.Date(2026, 8, 15, 0, 0, 0, 0, time.UTC), Capacity: 500},
+			{ID: id, DocumentID: "renacer", Name: "Carrera 10K", Date: time.Date(2026, 8, 15, 0, 0, 0, 0, time.UTC), Capacity: 500},
 		}}
 		req := httptest.NewRequest(http.MethodGet, "/races", nil)
 		rec := httptest.NewRecorder()

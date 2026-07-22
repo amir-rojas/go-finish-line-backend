@@ -49,7 +49,7 @@ type registrationResponse struct {
 func toRegistrationResponse(res *service.Result) registrationResponse {
 	return registrationResponse{
 		RegistrationID: res.Registration.ID,
-		RaceDocumentID: res.Race.StrapiID,
+		RaceDocumentID: res.Race.DocumentID,
 		FirstNames:     res.Participant.FirstNames,
 		LastNames:      res.Participant.LastNames,
 		Email:          res.Participant.Email,

@@ -90,7 +90,7 @@ func (f *fakeRaces) ByID(_ context.Context, _ uuid.UUID) (*racedomain.Race, erro
 	return f.race, f.err
 }
 
-func (f *fakeRaces) ByStrapiID(_ context.Context, _ string) (*racedomain.Race, error) {
+func (f *fakeRaces) ByDocumentID(_ context.Context, _ string) (*racedomain.Race, error) {
 	return f.race, f.err
 }
 
@@ -105,7 +105,7 @@ func (n *fakeNotifier) SendConfirmation(_ context.Context, _ *domain.Participant
 }
 
 func testRace(capacity int) *racedomain.Race {
-	return &racedomain.Race{ID: uuid.New(), StrapiID: "doc-" + uuid.NewString(), Name: "Carrera 10K", Capacity: capacity}
+	return &racedomain.Race{ID: uuid.New(), DocumentID: "doc-" + uuid.NewString(), Name: "Carrera 10K", Capacity: capacity}
 }
 
 func validInput(raceDocumentID string) service.RegisterInput {
@@ -128,7 +128,7 @@ func TestRegister(t *testing.T) {
 		notifier := &fakeNotifier{}
 		svc, participants, _ := newService(race, notifier)
 
-		res, err := svc.Register(context.Background(), validInput(race.StrapiID))
+		res, err := svc.Register(context.Background(), validInput(race.DocumentID))
 		if err != nil {
 			t.Fatalf("Register() unexpected error: %v", err)
 		}
@@ -153,14 +153,14 @@ func TestRegister(t *testing.T) {
 		notifier := &fakeNotifier{}
 		participants, registrations := newFakeParticipants(), newFakeRegistrations()
 		raceA, raceB := testRace(100), testRace(100)
-		races := &multiRaceFinder{races: map[string]*racedomain.Race{raceA.StrapiID: raceA, raceB.StrapiID: raceB}}
+		races := &multiRaceFinder{races: map[string]*racedomain.Race{raceA.DocumentID: raceA, raceB.DocumentID: raceB}}
 		svc := service.New(participants, registrations, races, notifier)
 
-		_, err := svc.Register(context.Background(), validInput(raceA.StrapiID))
+		_, err := svc.Register(context.Background(), validInput(raceA.DocumentID))
 		if err != nil {
 			t.Fatalf("Register(A) error: %v", err)
 		}
-		_, err = svc.Register(context.Background(), validInput(raceB.StrapiID))
+		_, err = svc.Register(context.Background(), validInput(raceB.DocumentID))
 		if err != nil {
 			t.Fatalf("Register(B) error: %v", err)
 		}
@@ -181,13 +181,13 @@ func TestRegister(t *testing.T) {
 		race := testRace(100)
 		svc, participants, _ := newService(race, &fakeNotifier{})
 
-		first := validInput(race.StrapiID)
+		first := validInput(race.DocumentID)
 		_, err := svc.Register(context.Background(), first)
 		if err != nil {
 			t.Fatalf("first Register() unexpected error: %v", err)
 		}
 
-		second := validInput(race.StrapiID)
+		second := validInput(race.DocumentID)
 		second.FirstNames, second.LastNames = "Otra", "Persona"
 		second.DocumentID = "7654321"
 		_, err = svc.Register(context.Background(), second)
@@ -203,7 +203,7 @@ func TestRegister(t *testing.T) {
 		race := testRace(0)
 		svc, _, _ := newService(race, &fakeNotifier{})
 
-		_, err := svc.Register(context.Background(), validInput(race.StrapiID))
+		_, err := svc.Register(context.Background(), validInput(race.DocumentID))
 		if !errors.Is(err, domain.ErrRaceFull) {
 			t.Errorf("error = %v, want ErrRaceFull", err)
 		}
@@ -226,7 +226,7 @@ func TestRegister(t *testing.T) {
 		race := testRace(100)
 		svc, participants, _ := newService(race, &fakeNotifier{})
 
-		in := validInput(race.StrapiID)
+		in := validInput(race.DocumentID)
 		in.BirthDate = time.Now().AddDate(1, 0, 0)
 		_, err := svc.Register(context.Background(), in)
 		if !errors.Is(err, domain.ErrBirthDateInFuture) {
@@ -241,7 +241,7 @@ func TestRegister(t *testing.T) {
 		race := testRace(100)
 		svc, _, _ := newService(race, &fakeNotifier{err: errors.New("smtp down")})
 
-		res, err := svc.Register(context.Background(), validInput(race.StrapiID))
+		res, err := svc.Register(context.Background(), validInput(race.DocumentID))
 		if err != nil {
 			t.Fatalf("Register() unexpected error: %v", err)
 		}
@@ -251,14 +251,14 @@ func TestRegister(t *testing.T) {
 	})
 }
 
-// multiRaceFinder resolves several races by their Strapi documentId for the
+// multiRaceFinder resolves several races by their documentId for the
 // multi-race test.
 type multiRaceFinder struct {
 	races map[string]*racedomain.Race
 }
 
-func (f *multiRaceFinder) ByStrapiID(_ context.Context, strapiID string) (*racedomain.Race, error) {
-	r, ok := f.races[strapiID]
+func (f *multiRaceFinder) ByDocumentID(_ context.Context, documentID string) (*racedomain.Race, error) {
+	r, ok := f.races[documentID]
 	if !ok {
 		return nil, racedomain.ErrNotFound
 	}

@@ -36,9 +36,8 @@ type sanityWebhookPayload struct {
 }
 
 // externalID is the id we sync races by — the Sanity slug. Named generically
-// (not sanityID) because it flows straight into RaceService.Sync's strapiID
-// parameter, which is CMS-agnostic despite its legacy name (see design
-// decision D4: renaming it is recommended cleanup, not required for v1).
+// (not sanityID) because it flows straight into RaceService.Sync's
+// CMS-agnostic documentID parameter.
 func (p sanityWebhookPayload) externalID() string {
 	return p.Slug
 }
@@ -58,7 +57,7 @@ type raceResponse struct {
 func toRaceResponse(r domain.Race) raceResponse {
 	return raceResponse{
 		RaceID:     r.ID,
-		DocumentID: r.StrapiID,
+		DocumentID: r.DocumentID,
 		Name:       r.Name,
 		Date:       r.Date.Format("2006-01-02"),
 		Capacity:   r.Capacity,

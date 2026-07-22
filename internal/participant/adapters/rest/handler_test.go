@@ -32,7 +32,7 @@ func (s *fakeService) Register(_ context.Context, in service.RegisterInput) (*se
 	return &service.Result{
 		Participant:  &domain.Participant{ID: uuid.New(), FirstNames: in.FirstNames, Email: in.Email},
 		Registration: &domain.Registration{ID: uuid.New(), RaceID: uuid.New(), Status: domain.StatusConfirmed, Dorsal: &dorsal},
-		Race:         &racedomain.Race{ID: uuid.New(), StrapiID: in.RaceDocumentID},
+		Race:         &racedomain.Race{ID: uuid.New(), DocumentID: in.RaceDocumentID},
 	}, nil
 }
 
