@@ -14,10 +14,15 @@ import (
 type Config struct {
 	Env     string
 	AppPort string
-	DB      DBConfig
-	Auth    AuthConfig
-	Sanity  SanityConfig
-	Email   EmailConfig
+	// FrontendBaseURL is the origin astro-finish-line-frontend deploys to for
+	// the environment this API instance runs in — used to build absolute
+	// URLs to frontend-hosted static assets (e.g. the email logo), since
+	// Vercel serves develop/main on different domains.
+	FrontendBaseURL string
+	DB              DBConfig
+	Auth            AuthConfig
+	Sanity          SanityConfig
+	Email           EmailConfig
 	// ServiceSecret authenticates the frontend BFF (astro-finish-line-frontend)
 	// when it calls internal-only endpoints on this API — currently just
 	// POST /api/v1/registrations. It is a separate secret from
@@ -73,9 +78,12 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
+	env := getEnv("APP_ENV", "development")
+
 	return &Config{
-		Env:     getEnv("APP_ENV", "development"),
-		AppPort: getEnv("APP_PORT", "8080"),
+		Env:             env,
+		AppPort:         getEnv("APP_PORT", "8080"),
+		FrontendBaseURL: getEnv("FRONTEND_BASE_URL", defaultFrontendBaseURL(env)),
 		DB: DBConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
 			User:     getEnv("DB_USER", "postgres"),
@@ -102,6 +110,17 @@ func Load() (*Config, error) {
 
 func (c *Config) IsProduction() bool {
 	return c.Env == "production"
+}
+
+// defaultFrontendBaseURL picks the frontend origin astro-finish-line-frontend
+// deploys to for this environment when FRONTEND_BASE_URL isn't set —
+// develop deploys to staging.finishlinebolivia.com, main to
+// www.finishlinebolivia.com (see that repo's CONTRIBUTING.md).
+func defaultFrontendBaseURL(env string) string {
+	if env == "production" {
+		return "https://www.finishlinebolivia.com"
+	}
+	return "https://staging.finishlinebolivia.com"
 }
 
 func loadDotEnv() error {
