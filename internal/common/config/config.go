@@ -14,20 +14,11 @@ import (
 type Config struct {
 	Env     string
 	AppPort string
-	// FrontendBaseURL is the origin astro-finish-line-frontend deploys to for
-	// the environment this API instance runs in — used to build absolute
-	// URLs to frontend-hosted static assets (e.g. the email logo), since
-	// Vercel serves develop/main on different domains.
-	FrontendBaseURL string
-	DB              DBConfig
-	Auth            AuthConfig
-	Sanity          SanityConfig
-	Email           EmailConfig
-	// ServiceSecret authenticates the frontend BFF (astro-finish-line-frontend)
-	// when it calls internal-only endpoints on this API — currently just
-	// POST /api/v1/registrations. It is a separate secret from
-	// Sanity.WebhookSecret (a different caller, a different route) but is
-	// checked with the same constant-time-compare pattern.
+	FrontendBaseURL string 
+	DB      DBConfig
+	Auth    AuthConfig
+	Sanity  SanityConfig
+	Email   EmailConfig
 	ServiceSecret string
 }
 

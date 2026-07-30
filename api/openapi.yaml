@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: FinishLine API
   description: Backend for footrace participant registration.
-  version: 0.6.0
+  version: 0.7.0
 servers:
   - url: http://localhost:8080
     description: Local development
